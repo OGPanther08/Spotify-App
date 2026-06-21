@@ -1,0 +1,124 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spotify Dashboard</title>
+    <link rel="stylesheet" type="text/css" href="{% static 'admin/css/styles.css' %}">
+    <style>
+        .info-text {
+            margin-bottom: 20px;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+
+        .warning {
+            color: #e63946;
+            font-weight: bold;
+        }
+
+        .main-menu a {
+            display: block;
+            margin: 10px 0;
+            font-size: 18px;
+            text-decoration: none;
+            color: #1db954;
+        }
+
+        .floating-albums {
+            overflow: hidden;
+            white-space: nowrap;
+            box-shadow: inset 0 0 10px #00000030;
+            margin: 30px 0;
+            padding: 10px 0;
+        }
+
+        .floating-albums img {
+            height: 100px;
+            margin-right: 20px;
+            margin-top: 80px;
+            animation: scroll-left 120s linear infinite;
+        }
+
+        @keyframes scroll-left {
+            0% {
+                transform: translateX(0);
+            }
+            100% {
+                transform: translateX(-100%);
+            }
+        }
+
+        .footer {
+            margin-top: 50px;
+            font-size: 14px;
+        }
+
+        .handles a {
+            margin-right: 15px;
+            color: #555;
+        }
+
+        button {
+            padding: 10px 20px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="wrapper">
+        <header>
+            <h1>Spotify Dashboard</h1>
+        </header>
+
+        <div class="container">
+
+            <div class="info-text">
+                <p>Welcome to your personalized Spotify Dashboard. Here you can explore your top artists, genres, and songs. If you want better and more personalized recommendations, <strong>add all of your songs to the database</strong> using the button below.</p>
+                <p class="warning"> This may take a few minutes depending on the size of your Spotify library.</p>
+            </div>
+
+            <form method="post" action="{% url 'add_all_songs_to_database' %}">
+                {% csrf_token %}
+                <button type="submit">Add All Songs to Database</button>
+            </form>
+
+            <div class="info-text">
+                <p>If you’re not logged in yet, click below to authenticate with Spotify.</p>
+                <a href="{% url 'login_view' %}">
+                    <button type="button">Log In</button>
+                </a>
+            </div>
+
+            <div class="main-menu">
+                <p><strong>Explore your stats:</strong></p>
+                <a href="{% url 'view_top_artists' %}"> View Top Artists – Your most listened-to artists over time.</a>
+                <a href="{% url 'view_last_50_songs' %}"> View Recently Played – The last 50 songs you've listened to.</a>
+                <a href="{% url 'view_top_genres' %}"> View Top Genres – A breakdown of your favorite genres.</a>
+                <a href="{% url 'view_top_songs' %}"> View Top Songs – Your most played tracks.</a>
+                <a href="{% url 'get_recommendations' %}"> Recommendations – Get personalized track suggestions.</a>
+            </div>
+
+            <div class="floating-albums">
+                {% for url in album_art_urls %}
+                    <img src="{{ url }}" alt="Album Art">
+                {% empty %}
+                    <!-- fallback -->
+                    <img src="https://via.placeholder.com/100?text=No+Images" alt="No album art">
+                {% endfor %}
+            </div>
+
+        </div>
+
+        <footer class="footer">
+            <div class="handles">
+                <p>Nathan Morris</p>
+                <a href="https://www.instagram.com/natem.og" target="_blank">Instagram</a>
+                <a href="https://open.spotify.com/user/nlevim" target="_blank">Spotify</a>
+                <a href="https://www.linkedin.com/in/nate-morris-data" target="_blank">LinkedIn</a>
+            </div>
+        </footer>
+    </div>
+</body>
+</html>

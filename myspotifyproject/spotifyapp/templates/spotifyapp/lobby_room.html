@@ -1,0 +1,94 @@
+<script src="https://sdk.scdn.co/spotify-player.js"></script>
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Song-Guess Lobby</title>
+  <style>
+    body { font-family:sans-serif }
+    #mask { font-size:2em;letter-spacing:0.1em;margin:1em 0 }
+    .correct { color:green;font-weight:bold }
+  </style>
+</head>
+<body>
+  <h2>Lobby Code: {{ code }}</h2>
+
+  <h3>Players</h3>
+  <ul id="players"></ul>
+
+  <button onclick="startGame()">Start Game</button>
+
+  <div id="game" style="display:none">
+    <p id="mask">_ _ _ _ _</p>
+    <input id="guessInput" placeholder="Guess">
+    <button onclick="sendGuess()">Submit</button>
+  </div>
+
+  <ul id="messages"></ul>
+
+  <script>
+    /* ---------------- WebSocket ---------------- */
+    const socket = new WebSocket("ws://" + window.location.host + "/ws/lobby/{{ code }}/");
+
+    socket.onmessage = e => {
+      const d = JSON.parse(e.data);
+
+      if (d.type === "players") {
+        const ul = document.getElementById("players");
+        ul.innerHTML = "";
+        d.players.forEach(p => { ul.insertAdjacentHTML("beforeend", `<li>${p}</li>`); });
+      }
+
+      if (d.type === "round") {
+        document.getElementById("game").style.display = "block";
+        document.getElementById("mask").textContent = d.mask;
+        playTrack(d.track_uri);
+      }
+
+      if (d.type === "mask_update")
+        document.getElementById("mask").textContent = d.mask;
+
+      if (d.type === "correct") {
+        document.getElementById("messages")
+          .insertAdjacentHTML("beforeend",
+            `<li class="correct">${d.user} guessed: ${d.guess}</li>`);
+      }
+    };
+
+    function startGame() {
+        socket.send(JSON.stringify({action:"start_game"}));
+    }
+    const sendGuess = () => {
+      const g = guessInput.value.trim();
+      if (g) socket.send(JSON.stringify({action:"guess", guess:g}));
+      guessInput.value = "";
+    };
+
+    /* ---------------- Spotify SDK ---------------- */
+    const token = "{{ token|escapejs }}";
+    let deviceId=null;
+
+    window.onSpotifyWebPlaybackSDKReady = () => {
+      const player = new Spotify.Player({
+        name: "Song-Guess Player",
+        getOAuthToken: cb => cb(token),
+        volume: 0.8
+      });
+      player.addListener("ready", e => deviceId = e.device_id);
+      ["initialization_error","authentication_error",
+       "account_error","playback_error"]
+        .forEach(ev => player.addListener(ev, ({message})=>console.error(ev, message)));
+      player.connect();
+
+      window.playTrack = uri => {
+        if (!deviceId) return console.error("Device not ready");
+        fetch(`https://api.spotify.com/v1/me/player/play?device_id=${deviceId}`,{
+          method:"PUT",
+          headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},
+          body:JSON.stringify({uris:[uri]})
+        });
+      };
+    };
+  </script>
+</body>
+</html>

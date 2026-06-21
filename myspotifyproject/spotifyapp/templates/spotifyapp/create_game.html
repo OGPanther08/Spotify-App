@@ -1,0 +1,17 @@
+<h2>Join a Game</h2>
+<form id="joinLobbyForm" method="post" action="{% url 'join_game' %}">
+    {% csrf_token %}
+    <label for="lobbyCodeInput">Enter Lobby Code:</label>
+    <input type="text" id="lobbyCodeInput" name="lobby_code" required>
+    <button type="submit">Join</button>
+</form>
+
+<hr>
+
+<h2>Host a Game</h2>
+<form method="post" action="{% url 'create_game' %}">
+    {% csrf_token %}
+    <label for="playlistUrl">Playlist Link:</label>
+    <input type="url" name="playlist_url" required>
+    <button type="submit">Create Lobby</button>
+</form>

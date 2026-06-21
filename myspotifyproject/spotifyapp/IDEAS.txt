@@ -1,0 +1,5 @@
+Im tired right now, but I have an idea to create a multiplayer game inside of this if possible. I would like for the host to be able to post a playlist link, then once the game is ready it would generate an invite code to send to friends.
+after everyone gets in the host would be able to click start. I would want for the song to play from the start to finish until the last person guesses it, I would want it to have a skribble.io type
+hangman style of the songs title / artist (I would like for the host to be able to select between guessing song title or artist) up top with the song playing in the background, and possibly a blurred
+version of the cover art. I would want letters of the name to start appearing after maybe 5-10 seconds. After everyone has guessed the song it will show a quick scoreboard for about 5 seconds, including
+showing any changes in places. It would continue like this until the playlist either ends or the host selects to end the game.
