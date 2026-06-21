@@ -3,21 +3,20 @@ from pathlib import Path
 import environ
 import dj_database_url
 
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 env = environ.Env(
     DEBUG=(bool, False),
-    ALLOWED_HOSTS=(list, ['localhost', '127.0.0.1']),
 )
-# Read .env file if it exists (local dev); in production, set env vars directly
+
+# Read .env file if present (local dev only — ignored in production)
 environ.Env.read_env(os.path.join(BASE_DIR, '.env'), overwrite=False)
 
 # ─────────────────────────────────────────────
-# SECURITY — never hardcode these
+# SECURITY
 # ─────────────────────────────────────────────
-SECRET_KEY = env('SECRET_KEY')  # Must be set in environment; no default
-DEBUG = env('DEBUG')  # Default False — safe for production
+SECRET_KEY = env('SECRET_KEY', default='django-insecure-change-me-in-production')
+DEBUG = env('DEBUG', default=False)
 
 ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=['localhost', '127.0.0.1'])
 render_host = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
@@ -26,16 +25,13 @@ if render_host:
 
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
-# Only enforce HTTPS security headers in production (DEBUG=False)
 if not DEBUG:
     SECURE_SSL_REDIRECT = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-    SECURE_HSTS_PRELOAD = True
     SECURE_CONTENT_TYPE_NOSNIFF = True
-    SECURE_BROWSER_XSS_FILTER = True
     X_FRAME_OPTIONS = 'DENY'
 
 # ─────────────────────────────────────────────
@@ -57,7 +53,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware',   # Must be right after SecurityMiddleware
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -85,42 +81,47 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'myspotifyproject.wsgi.application'
-ASGI_APPLICATION = "myspotifyproject.asgi.application"
+ASGI_APPLICATION = 'myspotifyproject.asgi.application'
 
 # ─────────────────────────────────────────────
-# Database
+# Database — safe fallback to SQLite if not set
 # ─────────────────────────────────────────────
-DATABASES = {
-    'default': dj_database_url.config(default=env('DATABASE_URL'))
-}
+_db_url = os.environ.get('DATABASE_URL', '')
+if _db_url:
+    DATABASES = {'default': dj_database_url.parse(_db_url, conn_max_age=600)}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 # ─────────────────────────────────────────────
 # Redis — Cache, Channels, Celery
 # ─────────────────────────────────────────────
-REDIS_URL = env('REDIS_URL', default='redis://localhost:6379/0')
+REDIS_URL = os.environ.get('REDIS_URL', 'redis://localhost:6379/0')
 
 CACHES = {
-    "default": {
-        "BACKEND": "django.core.cache.backends.redis.RedisCache",
-        "LOCATION": REDIS_URL,
-        "TIMEOUT": 300,
-        "OPTIONS": {
-            "CLIENT_CLASS": "django_redis.client.DefaultClient",
+    'default': {
+        'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+        'LOCATION': REDIS_URL,
+        'TIMEOUT': 300,
+        'OPTIONS': {
+            'CLIENT_CLASS': 'django_redis.client.DefaultClient',
         }
     }
 }
 
-# Use Redis for Channels (required for multi-worker production)
 CHANNEL_LAYERS = {
-    "default": {
-        "BACKEND": "channels_redis.core.RedisChannelLayer",
-        "CONFIG": {
-            "hosts": [REDIS_URL],
+    'default': {
+        'BACKEND': 'channels_redis.core.RedisChannelLayer',
+        'CONFIG': {
+            'hosts': [REDIS_URL],
         },
     },
 }
 
-# Celery
 CELERY_BROKER_URL = REDIS_URL
 CELERY_RESULT_BACKEND = 'django-db'
 CELERY_CACHE_BACKEND = 'default'
@@ -141,7 +142,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 # ─────────────────────────────────────────────
-# Internationalization
+# Internationalisation
 # ─────────────────────────────────────────────
 LANGUAGE_CODE = 'en-us'
 TIME_ZONE = 'America/Chicago'
@@ -160,9 +161,6 @@ STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 LOGIN_URL = '/login_view/'
 
-# ─────────────────────────────────────────────
-# Session security
-# ─────────────────────────────────────────────
 SESSION_ENGINE = 'django.contrib.sessions.backends.cache'
 SESSION_CACHE_ALIAS = 'default'
 
@@ -172,17 +170,8 @@ SESSION_CACHE_ALIAS = 'default'
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
-    'formatters': {
-        'verbose': {
-            'format': '{levelname} {asctime} {module} {message}',
-            'style': '{',
-        },
-    },
     'handlers': {
-        'console': {
-            'class': 'logging.StreamHandler',
-            'formatter': 'verbose',
-        },
+        'console': {'class': 'logging.StreamHandler'},
     },
     'root': {
         'handlers': ['console'],
